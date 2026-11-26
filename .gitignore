@@ -4,3 +4,6 @@ dist/
 *.xcuserstate
 Pods/
 DerivedData/
+
+# Generated from the installed MediaPipe package
+src/public/mediapipe/
