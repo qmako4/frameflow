@@ -44,6 +44,7 @@ Open the [Afterframe pull requests](https://github.com/qmako4/afterframe-2/pulls
 
 1. Install **TestFlight** from the App Store on your iPhone.
 2. In App Store Connect, open Afterframe → **TestFlight → Internal Testing**. Create a group if needed and add your Apple Account as a tester. If you do not appear in the tester list, add your account under **Users and Access** first.
-3. Wait for Apple to finish processing the uploaded build. Open the TestFlight invitation on your iPhone and tap **Install**.
+3. In the repository’s **Actions** tab, check that **TestFlight build** succeeded. If it reports a missing secret, return to step 3.
+4. Wait for Apple to finish processing the uploaded build. Open the TestFlight invitation on your iPhone and tap **Install**.
 
 The first upload may take a little while to appear while Apple processes it. After install, try a template, turn on the camera, record a short clip, save it to Photos, and check the live FPS readout in AI cutout mode. Send me the render and cutout FPS numbers you see; the 24 fps target needs a real iPhone measurement.
