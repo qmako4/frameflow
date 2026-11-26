@@ -36,15 +36,14 @@ If the bundle ID is not in the list, first register it at [Apple Developer](http
 
 For the `.p8` secret, open the saved file in a text viewer and copy all of its text into the secret value. Keep this key out of chat and out of the repository.
 
-## 4. Merge the app changes
+## 4. Start the TestFlight build
 
-Open the [Afterframe pull requests](https://github.com/qmako4/afterframe-2/pulls) and merge PRs **#1 through #8 in number order**. Each one builds on the one before it. If the Apple secrets are already added, the final merge automatically starts the signed TestFlight upload. If not, the app still builds and you can start the upload after step 5.
+After the app changes are merged to `main`, GitHub will build the iPhone app. If the secrets are already added, it will sign and upload to TestFlight automatically. If you add the secrets later, open the repository’s **Actions** tab, choose **TestFlight build**, tap **Run workflow**, select the `main` branch, then tap **Run workflow** again.
 
 ## 5. Install the iPhone preview
 
 1. Install **TestFlight** from the App Store on your iPhone.
-2. If the secrets were added after merging, open the repository’s **Actions** tab, choose **TestFlight build**, tap **Run workflow**, select the `main` branch, then tap **Run workflow** again.
-3. In App Store Connect, open Afterframe → **TestFlight → Internal Testing**. Create a group if needed and add your Apple Account as a tester. If you do not appear in the tester list, add your account under **Users and Access** first.
-4. Wait for Apple to finish processing the uploaded build. Open the TestFlight invitation on your iPhone and tap **Install**.
+2. In App Store Connect, open Afterframe → **TestFlight → Internal Testing**. Create a group if needed and add your Apple Account as a tester. If you do not appear in the tester list, add your account under **Users and Access** first.
+3. Wait for Apple to finish processing the uploaded build. Open the TestFlight invitation on your iPhone and tap **Install**.
 
 After install, try a template, turn on the camera, record a short clip, save it to Photos, and check the live FPS readout in AI cutout mode. Send me the render and cutout FPS numbers you see; the 24 fps target needs a real iPhone measurement.
