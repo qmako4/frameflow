@@ -35,3 +35,13 @@ jobs:
       - run: /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' ios/App/App/Info.plist
       - run: /usr/libexec/PlistBuddy -c 'Print :NSPhotoLibraryAddUsageDescription' ios/App/App/Info.plist
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath $RUNNER_TEMP/AfterframeDerived CODE_SIGNING_ALLOWED=NO build
+
+  fastlane-config:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: bundle install
+      - run: bundle exec fastlane lanes
