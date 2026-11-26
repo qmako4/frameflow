@@ -1,0 +1,8 @@
+{
+  "appId": "com.qmako4.afterframe",
+  "appName": "Afterframe",
+  "webDir": "src/dist",
+  "ios": {
+    "scheme": "App"
+  }
+}

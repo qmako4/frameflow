@@ -17,3 +17,31 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npm run build
+
+  ios-scaffold:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - run: npx cap add ios
+      - run: node scripts/configure-ios-plist.mjs
+      - run: npx cap sync ios
+      - run: test -d ios/App/App.xcodeproj
+      - run: /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' ios/App/App/Info.plist
+      - run: /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' ios/App/App/Info.plist
+      - run: /usr/libexec/PlistBuddy -c 'Print :NSPhotoLibraryAddUsageDescription' ios/App/App/Info.plist
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath $RUNNER_TEMP/AfterframeDerived CODE_SIGNING_ALLOWED=NO build
+
+  fastlane-config:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: bundle install
+      - run: bundle exec fastlane lanes

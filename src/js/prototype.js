@@ -1,3 +1,9 @@
+import { KeepAwake } from '@capacitor-community/keep-awake';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Media } from '@capacitor-community/media';
+import { Share } from '@capacitor/share';
+
 export function mountPrototype(){
 
 var W=720,H=1280;
@@ -84,7 +90,23 @@ function fitText(t,maxW,start,weight){
 /* ---------- camera + person cutout ---------- */
 var stream=null,camOn=false,seg=null,segBusy=false;
 var pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequently:true});
+var segInput=document.createElement('canvas'),segInputCtx=segInput.getContext('2d');
 var personReady=false;
+var lastSegSend=0,segMeasureStart=0,segMeasureFrames=0,segFps=0;
+var renderMeasureStart=performance.now(),renderMeasureFrames=0,renderFps=0;
+function updatePerformance(){
+  var now=performance.now();renderMeasureFrames++;
+  if(now-renderMeasureStart>=1000){
+    renderFps=Math.round(renderMeasureFrames*1000/(now-renderMeasureStart));
+    renderMeasureFrames=0;renderMeasureStart=now;
+    var status=$('performanceStatus');
+    if(status){
+      var active=S.cam==='cutout'&&S.key==='ai'&&!!seg;
+      status.hidden=!active;
+      if(active)status.textContent='Render '+renderFps+' fps · AI cutout '+segFps+' fps · target 24 fps';
+    }
+  }
+}
 
 function setStatus(m){$('camStatus').textContent=m}
 async function startCam(){
@@ -92,8 +114,11 @@ async function startCam(){
   var vc={facingMode:S.facing,width:{ideal:1280},height:{ideal:720}};
   try{stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){
-    try{stream=await navigator.mediaDevices.getUserMedia({video:vc});setStatus('Camera on. Microphone unavailable, so recordings will be silent.')}
-    catch(e2){setStatus('Could not open the camera. Allow camera access in your browser, and open this page over https or from a local file.');return}
+    try{stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:true})}
+    catch(e1){
+      try{stream=await navigator.mediaDevices.getUserMedia({video:vc});setStatus('Camera on. Microphone unavailable, so recordings will be silent.')}
+      catch(e2){setStatus('Could not open the camera. Allow camera access, then try again.');return}
+    }
   }
   video.srcObject=stream;await video.play();
   camOn=true;$('camBtn').textContent='Stop camera';$('flipBtn').disabled=false;
@@ -105,7 +130,7 @@ function stopCam(){
   $('camBtn').textContent='Start camera';$('flipBtn').disabled=true;
 }
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-var SEG_BASE='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/';
+var SEG_BASE=new URL('mediapipe/',window.location.href).href;
 async function ensureSeg(){
   if(seg)return true;
   setStatus('Loading AI cutout…');
@@ -114,6 +139,12 @@ async function ensureSeg(){
     seg=new window.SelfieSegmentation({locateFile:function(f){return SEG_BASE+f}});
     seg.setOptions({modelSelection:1});
     seg.onResults(function(r){
+      var now=performance.now();segMeasureFrames++;
+      if(!segMeasureStart)segMeasureStart=now;
+      else if(now-segMeasureStart>=1000){
+        segFps=Math.round(segMeasureFrames*1000/(now-segMeasureStart));
+        segMeasureFrames=0;segMeasureStart=now;
+      }
       var w=Math.round(r.image.width/2),h=Math.round(r.image.height/2);
       if(pc.width!==w||pc.height!==h){pc.width=w;pc.height=h}
       pctx.save();pctx.clearRect(0,0,w,h);
@@ -125,12 +156,18 @@ async function ensureSeg(){
     setStatus('AI cutout ready.');return true;
   }catch(e){
     seg=null;S.key='chroma';syncUI();
-    setStatus('AI cutout could not load (needs internet). Switched to green screen mode.');return false;
+    setStatus('AI cutout assets could not load. Switched to green screen mode.');return false;
   }
 }
 async function segTick(){
-  if(camOn&&S.cam==='cutout'&&S.key==='ai'&&seg&&video.readyState>=2&&!segBusy){
-    segBusy=true;try{await seg.send({image:video})}catch(e){}segBusy=false;
+  var now=performance.now();
+  if(camOn&&S.cam==='cutout'&&S.key==='ai'&&seg&&video.readyState>=2&&video.videoWidth&&!segBusy&&now-lastSegSend>=1000/30){
+    lastSegSend=now;segBusy=true;
+    var scale=Math.min(1,640/video.videoWidth),w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
+    if(segInput.width!==w||segInput.height!==h){segInput.width=w;segInput.height=h}
+    segInputCtx.drawImage(video,0,0,w,h);
+    try{await seg.send({image:segInput})}catch(e){}
+    segBusy=false;
   }
   requestAnimationFrame(segTick);
 }
@@ -160,6 +197,7 @@ function drawPerson(){
 /* ---------- main render ---------- */
 var drag=null,rects=new Map(),G=geo();
 function render(){
+  updatePerformance();
   G=geo();rects=layoutItems(G);
   ctx.fillStyle='#121316';ctx.fillRect(0,0,W,H);
 
@@ -353,47 +391,95 @@ $('imgs').addEventListener('change',function(e){
 
 /* ---------- recording ---------- */
 var rec=null,chunks=[],recStart=0,tick=null,lastUrl=null,lastFile=null;
+var nativeOutput=false,lastNativeFilePath=null,lastNativeFileUri=null,appendQueue=Promise.resolve(),nativeAppendError=null;
 function pickMime(){
-  var c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  var c=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   for(var i=0;i<c.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported(c[i]))return c[i]}
   return '';
+}
+function blobToBase64(blob){
+  return new Promise(function(resolve,reject){
+    var reader=new FileReader();
+    reader.onload=function(){resolve(String(reader.result).split(',')[1]||'')};
+    reader.onerror=function(){reject(reader.error||new Error('Could not read recording chunk'))};
+    reader.readAsDataURL(blob);
+  });
 }
 function fmt(ms){var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function setRecUI(on){
   $('recBtn').classList.toggle('live',on);
   $('recLabel').textContent=on?'Stop':'Record';
+  (on?KeepAwake.keepAwake():KeepAwake.allowSleep()).catch(function(){});
 }
 async function startRecording(){
   if(!window.MediaRecorder){setStatus('This browser cannot record video. Try Chrome, Edge or Safari 14.1+.');return}
   $('result').hidden=true;
   for(var n=3;n>0;n--){S.count=n;await new Promise(function(r){setTimeout(r,800)})}
   S.count=0;
+  nativeOutput=Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
+  var mime=pickMime(),ext=mime&&mime.indexOf('mp4')>-1?'mp4':(nativeOutput?'mp4':'webm');
+  if(lastNativeFilePath)await Filesystem.deleteFile({path:lastNativeFilePath,directory:Directory.Cache}).catch(function(){});
+  lastNativeFileUri=null;
+  lastNativeFilePath=nativeOutput?'afterframe-'+Date.now()+'.'+ext:null;
+  appendQueue=Promise.resolve();nativeAppendError=null;
+  if(nativeOutput)await Filesystem.writeFile({path:lastNativeFilePath,data:'',directory:Directory.Cache,recursive:true});
   var out=cv.captureStream(30);
   if(stream)stream.getAudioTracks().forEach(function(t){out.addTrack(t)});
-  var mime=pickMime(),opts={videoBitsPerSecond:6000000};if(mime)opts.mimeType=mime;
+  var opts={videoBitsPerSecond:6000000};if(mime)opts.mimeType=mime;
   rec=new MediaRecorder(out,opts);chunks=[];
-  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=finishRecording;
+  rec.ondataavailable=function(e){
+    if(!e.data||!e.data.size)return;
+    if(nativeOutput){
+      appendQueue=appendQueue.then(async function(){
+        if(nativeAppendError)return;
+        try{await Filesystem.appendFile({path:lastNativeFilePath,data:await blobToBase64(e.data),directory:Directory.Cache})}
+        catch(error){nativeAppendError=error}
+      });
+    }else chunks.push(e.data);
+  };
+  rec.onstop=function(){finishRecording().catch(function(error){setStatus('Could not prepare the recording: '+error.message)})};
   rec.start(500);recStart=Date.now();setRecUI(true);
   tick=setInterval(function(){$('timer').textContent=fmt(Date.now()-recStart)},250);
 }
 function stopRecording(){if(rec&&rec.state!=='inactive')rec.stop();clearInterval(tick);setRecUI(false)}
-function finishRecording(){
-  var type=(rec&&rec.mimeType)||'video/webm',ext=type.indexOf('mp4')>-1?'mp4':'webm';
-  var blob=new Blob(chunks,{type:type.split(';')[0]});
-  if(lastUrl)URL.revokeObjectURL(lastUrl);
-  lastUrl=URL.createObjectURL(blob);
-  lastFile=new File([blob],'afterframe-'+Date.now()+'.'+ext,{type:blob.type});
-  $('preview').src=lastUrl;$('dl').href=lastUrl;$('dl').download=lastFile.name;
-  $('shareBtn').hidden=!(navigator.canShare&&navigator.canShare({files:[lastFile]}));
+async function finishRecording(){
+  var type=(rec&&rec.mimeType)||pickMime()||'video/mp4',ext=type.indexOf('mp4')>-1?'mp4':'webm';
+  if(lastUrl&&!nativeOutput)URL.revokeObjectURL(lastUrl);
+  if(nativeOutput){
+    await appendQueue;
+    if(nativeAppendError)throw nativeAppendError;
+    var saved=await Filesystem.getUri({path:lastNativeFilePath,directory:Directory.Cache});
+    lastNativeFileUri=saved.uri;
+    lastUrl=Capacitor.convertFileSrc(saved.uri);
+    lastFile=null;
+    $('dl').hidden=true;
+    $('savePhotoBtn').hidden=false;
+    $('shareBtn').hidden=false;
+  }else{
+    var blob=new Blob(chunks,{type:type.split(';')[0]});
+    lastUrl=URL.createObjectURL(blob);
+    lastFile=new File([blob],'afterframe-'+Date.now()+'.'+ext,{type:blob.type});
+    $('dl').hidden=false;$('dl').href=lastUrl;$('dl').download=lastFile.name;
+    $('savePhotoBtn').hidden=true;
+    $('shareBtn').hidden=!(navigator.canShare&&navigator.canShare({files:[lastFile]}));
+  }
+  $('preview').src=lastUrl;
   $('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 $('recBtn').addEventListener('click',function(){
   if(S.count>0)return;
   if(rec&&rec.state==='recording')stopRecording();else startRecording();
 });
+$('savePhotoBtn').addEventListener('click',async function(){
+  if(!lastNativeFileUri)return;
+  $('savePhotoBtn').disabled=true;
+  try{await Media.saveVideo({path:lastNativeFileUri});setStatus('Saved to Photos.')}
+  catch(error){setStatus('Could not save to Photos: '+error.message)}
+  finally{$('savePhotoBtn').disabled=false}
+});
 $('shareBtn').addEventListener('click',function(){
-  if(lastFile)navigator.share({files:[lastFile],title:'Afterframe'}).catch(function(){});
+  if(lastNativeFileUri)Share.share({files:[lastNativeFileUri],title:'Afterframe'}).catch(function(error){setStatus('Could not share the recording: '+error.message)});
+  else if(lastFile&&navigator.share)navigator.share({files:[lastFile],title:'Afterframe'}).catch(function(){});
 });
 
 /* ---------- boot ---------- */

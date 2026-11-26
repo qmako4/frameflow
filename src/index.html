@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Afterframe</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
 <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
@@ -53,6 +52,7 @@
           <input type="range" id="pscale" min="25" max="80" value="48"></label>
         <label class="field">Position
           <input type="range" id="px" min="0" max="100" value="50"></label>
+        <p class="note" id="performanceStatus" hidden></p>
       </div>
       <p class="status" id="camStatus">Camera is off. Start it to see yourself on the canvas.</p>
     </div>
@@ -84,6 +84,7 @@
       <video id="preview" controls playsinline></video>
       <div class="wrap">
         <a class="btn primary" id="dl" download>Download</a>
+        <button id="savePhotoBtn" class="primary" hidden>Save to Photos</button>
         <button id="shareBtn" hidden>Share</button>
       </div>
     </div>

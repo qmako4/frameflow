@@ -7,9 +7,23 @@
     "dev": "vite src",
     "build": "vite build src",
     "preview": "vite preview src",
-    "lint": "node --check src/js/app.js && node --check src/js/prototype.js"
+    "lint": "node --check src/js/app.js && node --check src/js/prototype.js",
+    "postinstall": "node scripts/copy-mediapipe-assets.mjs",
+    "cap:add:ios": "cap add ios",
+    "cap:sync": "cap sync ios",
+    "cap:prepare:ios": "npm run build && cap sync ios"
   },
   "devDependencies": {
-    "vite": "^6.4.1"
+    "vite": "^6.4.1",
+    "@capacitor/cli": "8.6.3"
+  },
+  "dependencies": {
+    "@mediapipe/selfie_segmentation": "0.1.1675465747",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor-community/keep-awake": "8.0.1",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/share": "8.0.3",
+    "@capacitor-community/media": "9.1.0"
   }
 }
