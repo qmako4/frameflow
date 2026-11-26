@@ -90,7 +90,23 @@ function fitText(t,maxW,start,weight){
 /* ---------- camera + person cutout ---------- */
 var stream=null,camOn=false,seg=null,segBusy=false;
 var pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequently:true});
+var segInput=document.createElement('canvas'),segInputCtx=segInput.getContext('2d');
 var personReady=false;
+var lastSegSend=0,segMeasureStart=0,segMeasureFrames=0,segFps=0;
+var renderMeasureStart=performance.now(),renderMeasureFrames=0,renderFps=0;
+function updatePerformance(){
+  var now=performance.now();renderMeasureFrames++;
+  if(now-renderMeasureStart>=1000){
+    renderFps=Math.round(renderMeasureFrames*1000/(now-renderMeasureStart));
+    renderMeasureFrames=0;renderMeasureStart=now;
+    var status=$('performanceStatus');
+    if(status){
+      var active=S.cam==='cutout'&&S.key==='ai'&&!!seg;
+      status.hidden=!active;
+      if(active)status.textContent='Render '+renderFps+' fps · AI cutout '+segFps+' fps · target 24 fps';
+    }
+  }
+}
 
 function setStatus(m){$('camStatus').textContent=m}
 async function startCam(){
@@ -123,6 +139,12 @@ async function ensureSeg(){
     seg=new window.SelfieSegmentation({locateFile:function(f){return SEG_BASE+f}});
     seg.setOptions({modelSelection:1});
     seg.onResults(function(r){
+      var now=performance.now();segMeasureFrames++;
+      if(!segMeasureStart)segMeasureStart=now;
+      else if(now-segMeasureStart>=1000){
+        segFps=Math.round(segMeasureFrames*1000/(now-segMeasureStart));
+        segMeasureFrames=0;segMeasureStart=now;
+      }
       var w=Math.round(r.image.width/2),h=Math.round(r.image.height/2);
       if(pc.width!==w||pc.height!==h){pc.width=w;pc.height=h}
       pctx.save();pctx.clearRect(0,0,w,h);
@@ -138,8 +160,14 @@ async function ensureSeg(){
   }
 }
 async function segTick(){
-  if(camOn&&S.cam==='cutout'&&S.key==='ai'&&seg&&video.readyState>=2&&!segBusy){
-    segBusy=true;try{await seg.send({image:video})}catch(e){}segBusy=false;
+  var now=performance.now();
+  if(camOn&&S.cam==='cutout'&&S.key==='ai'&&seg&&video.readyState>=2&&video.videoWidth&&!segBusy&&now-lastSegSend>=1000/30){
+    lastSegSend=now;segBusy=true;
+    var scale=Math.min(1,640/video.videoWidth),w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
+    if(segInput.width!==w||segInput.height!==h){segInput.width=w;segInput.height=h}
+    segInputCtx.drawImage(video,0,0,w,h);
+    try{await seg.send({image:segInput})}catch(e){}
+    segBusy=false;
   }
   requestAnimationFrame(segTick);
 }
@@ -169,6 +197,7 @@ function drawPerson(){
 /* ---------- main render ---------- */
 var drag=null,rects=new Map(),G=geo();
 function render(){
+  updatePerformance();
   G=geo();rects=layoutItems(G);
   ctx.fillStyle='#121316';ctx.fillRect(0,0,W,H);
 
