@@ -47,7 +47,8 @@ if (!existsSync(appDelegatePath)) {
 }
 let appDelegate = await readFile(appDelegatePath, 'utf8');
 if (!appDelegate.includes('import AVFoundation')) {
-  appDelegate = appDelegate.replace(/^(import [^\\n]+)$/m, '$1\\nimport AVFoundation');
+  appDelegate = `import AVFoundation
+${appDelegate}`;
 }
 if (!appDelegate.includes('Afterframe audio session')) {
   const methodName = 'didFinishLaunchingWithOptions';
