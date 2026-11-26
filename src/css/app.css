@@ -1,3 +1,5 @@
+@font-face{font-family:Inter;src:url('../assets/fonts/inter-variable.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('../assets/fonts/space-grotesk-variable.ttf') format('truetype');font-style:normal;font-weight:300 700;font-display:swap}
 /* Layout: phone-shaped 9:16 stage on top, controls below; side by side on wide screens. */
 :root{
   --bg:#0f1014; --panel:#181a20; --line:#2a2d37; --text:#eceef3; --muted:#9096a5;
