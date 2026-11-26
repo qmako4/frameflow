@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const plistPath = path.resolve('ios/App/App/Info.plist');
@@ -39,3 +39,27 @@ let fullScreen = run('Set :UIRequiresFullScreen true');
 if (fullScreen.status !== 0) fullScreen = run('Add :UIRequiresFullScreen bool true');
 if (fullScreen.status !== 0) throw new Error(fullScreen.stderr || 'Could not require full screen.');
 console.log('Applied Afterframe privacy and portrait settings to Info.plist.');
+
+const appDelegatePath = path.resolve('ios/App/App/AppDelegate.swift');
+if (!existsSync(appDelegatePath)) {
+  throw new Error('Generated AppDelegate.swift not found.');
+}
+let appDelegate = await readFile(appDelegatePath, 'utf8');
+if (!appDelegate.includes('import AVFoundation')) {
+  appDelegate = appDelegate.replace(/^(import [^\\n]+)$/m, '$1\\nimport AVFoundation');
+}
+if (!appDelegate.includes('Afterframe audio session')) {
+  const methodName = 'didFinishLaunchingWithOptions';
+  const methodIndex = appDelegate.indexOf(methodName);
+  const openBrace = methodIndex < 0 ? -1 : appDelegate.indexOf('{', methodIndex);
+  if (openBrace < 0) throw new Error('Could not find AppDelegate launch method.');
+  const setup = `
+        // Afterframe audio session
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playAndRecord, mode: .videoRecording, options: [.defaultToSpeaker])
+        try? session.setActive(true)
+`;
+  appDelegate = appDelegate.slice(0, openBrace + 1) + setup + appDelegate.slice(openBrace + 1);
+  await writeFile(appDelegatePath, appDelegate, 'utf8');
+}
+console.log('Configured the iOS recording audio session.');

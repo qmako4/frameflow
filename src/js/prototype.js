@@ -1,3 +1,5 @@
+import { KeepAwake } from '@capacitor-community/keep-awake';
+
 export function mountPrototype(){
 
 var W=720,H=1280;
@@ -92,8 +94,11 @@ async function startCam(){
   var vc={facingMode:S.facing,width:{ideal:1280},height:{ideal:720}};
   try{stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){
-    try{stream=await navigator.mediaDevices.getUserMedia({video:vc});setStatus('Camera on. Microphone unavailable, so recordings will be silent.')}
-    catch(e2){setStatus('Could not open the camera. Allow camera access in your browser, and open this page over https or from a local file.');return}
+    try{stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:true})}
+    catch(e1){
+      try{stream=await navigator.mediaDevices.getUserMedia({video:vc});setStatus('Camera on. Microphone unavailable, so recordings will be silent.')}
+      catch(e2){setStatus('Could not open the camera. Allow camera access, then try again.');return}
+    }
   }
   video.srcObject=stream;await video.play();
   camOn=true;$('camBtn').textContent='Stop camera';$('flipBtn').disabled=false;
@@ -354,7 +359,7 @@ $('imgs').addEventListener('change',function(e){
 /* ---------- recording ---------- */
 var rec=null,chunks=[],recStart=0,tick=null,lastUrl=null,lastFile=null;
 function pickMime(){
-  var c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  var c=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   for(var i=0;i<c.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported(c[i]))return c[i]}
   return '';
 }
@@ -362,6 +367,7 @@ function fmt(ms){var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%
 function setRecUI(on){
   $('recBtn').classList.toggle('live',on);
   $('recLabel').textContent=on?'Stop':'Record';
+  (on?KeepAwake.keepAwake():KeepAwake.allowSleep()).catch(function(){});
 }
 async function startRecording(){
   if(!window.MediaRecorder){setStatus('This browser cannot record video. Try Chrome, Edge or Safari 14.1+.');return}
@@ -379,7 +385,7 @@ async function startRecording(){
 }
 function stopRecording(){if(rec&&rec.state!=='inactive')rec.stop();clearInterval(tick);setRecUI(false)}
 function finishRecording(){
-  var type=(rec&&rec.mimeType)||'video/webm',ext=type.indexOf('mp4')>-1?'mp4':'webm';
+  var type=(rec&&rec.mimeType)||pickMime()||'video/mp4',ext=type.indexOf('mp4')>-1?'mp4':'webm';
   var blob=new Blob(chunks,{type:type.split(';')[0]});
   if(lastUrl)URL.revokeObjectURL(lastUrl);
   lastUrl=URL.createObjectURL(blob);
