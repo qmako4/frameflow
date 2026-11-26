@@ -21,6 +21,9 @@
     "@mediapipe/selfie_segmentation": "0.1.1675465747",
     "@capacitor/core": "8.6.3",
     "@capacitor/ios": "8.6.3",
-    "@capacitor-community/keep-awake": "8.0.1"
+    "@capacitor-community/keep-awake": "8.0.1",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/share": "8.0.3",
+    "@capacitor-community/media": "9.1.0"
   }
 }

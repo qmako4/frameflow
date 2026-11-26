@@ -1,4 +1,8 @@
 import { KeepAwake } from '@capacitor-community/keep-awake';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Media } from '@capacitor-community/media';
+import { Share } from '@capacitor/share';
 
 export function mountPrototype(){
 
@@ -358,10 +362,19 @@ $('imgs').addEventListener('change',function(e){
 
 /* ---------- recording ---------- */
 var rec=null,chunks=[],recStart=0,tick=null,lastUrl=null,lastFile=null;
+var nativeOutput=false,lastNativeFilePath=null,lastNativeFileUri=null,appendQueue=Promise.resolve(),nativeAppendError=null;
 function pickMime(){
   var c=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   for(var i=0;i<c.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported(c[i]))return c[i]}
   return '';
+}
+function blobToBase64(blob){
+  return new Promise(function(resolve,reject){
+    var reader=new FileReader();
+    reader.onload=function(){resolve(String(reader.result).split(',')[1]||'')};
+    reader.onerror=function(){reject(reader.error||new Error('Could not read recording chunk'))};
+    reader.readAsDataURL(blob);
+  });
 }
 function fmt(ms){var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function setRecUI(on){
@@ -374,32 +387,70 @@ async function startRecording(){
   $('result').hidden=true;
   for(var n=3;n>0;n--){S.count=n;await new Promise(function(r){setTimeout(r,800)})}
   S.count=0;
+  nativeOutput=Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
+  var mime=pickMime(),ext=mime&&mime.indexOf('mp4')>-1?'mp4':(nativeOutput?'mp4':'webm');
+  if(lastNativeFilePath)await Filesystem.deleteFile({path:lastNativeFilePath,directory:Directory.Cache}).catch(function(){});
+  lastNativeFileUri=null;
+  lastNativeFilePath=nativeOutput?'afterframe-'+Date.now()+'.'+ext:null;
+  appendQueue=Promise.resolve();nativeAppendError=null;
+  if(nativeOutput)await Filesystem.writeFile({path:lastNativeFilePath,data:'',directory:Directory.Cache,recursive:true});
   var out=cv.captureStream(30);
   if(stream)stream.getAudioTracks().forEach(function(t){out.addTrack(t)});
-  var mime=pickMime(),opts={videoBitsPerSecond:6000000};if(mime)opts.mimeType=mime;
+  var opts={videoBitsPerSecond:6000000};if(mime)opts.mimeType=mime;
   rec=new MediaRecorder(out,opts);chunks=[];
-  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=finishRecording;
+  rec.ondataavailable=function(e){
+    if(!e.data||!e.data.size)return;
+    if(nativeOutput){
+      appendQueue=appendQueue.then(async function(){
+        if(nativeAppendError)return;
+        try{await Filesystem.appendFile({path:lastNativeFilePath,data:await blobToBase64(e.data),directory:Directory.Cache})}
+        catch(error){nativeAppendError=error}
+      });
+    }else chunks.push(e.data);
+  };
+  rec.onstop=function(){finishRecording().catch(function(error){setStatus('Could not prepare the recording: '+error.message)})};
   rec.start(500);recStart=Date.now();setRecUI(true);
   tick=setInterval(function(){$('timer').textContent=fmt(Date.now()-recStart)},250);
 }
 function stopRecording(){if(rec&&rec.state!=='inactive')rec.stop();clearInterval(tick);setRecUI(false)}
-function finishRecording(){
+async function finishRecording(){
   var type=(rec&&rec.mimeType)||pickMime()||'video/mp4',ext=type.indexOf('mp4')>-1?'mp4':'webm';
-  var blob=new Blob(chunks,{type:type.split(';')[0]});
-  if(lastUrl)URL.revokeObjectURL(lastUrl);
-  lastUrl=URL.createObjectURL(blob);
-  lastFile=new File([blob],'afterframe-'+Date.now()+'.'+ext,{type:blob.type});
-  $('preview').src=lastUrl;$('dl').href=lastUrl;$('dl').download=lastFile.name;
-  $('shareBtn').hidden=!(navigator.canShare&&navigator.canShare({files:[lastFile]}));
+  if(lastUrl&&!nativeOutput)URL.revokeObjectURL(lastUrl);
+  if(nativeOutput){
+    await appendQueue;
+    if(nativeAppendError)throw nativeAppendError;
+    var saved=await Filesystem.getUri({path:lastNativeFilePath,directory:Directory.Cache});
+    lastNativeFileUri=saved.uri;
+    lastUrl=Capacitor.convertFileSrc(saved.uri);
+    lastFile=null;
+    $('dl').hidden=true;
+    $('savePhotoBtn').hidden=false;
+    $('shareBtn').hidden=false;
+  }else{
+    var blob=new Blob(chunks,{type:type.split(';')[0]});
+    lastUrl=URL.createObjectURL(blob);
+    lastFile=new File([blob],'afterframe-'+Date.now()+'.'+ext,{type:blob.type});
+    $('dl').hidden=false;$('dl').href=lastUrl;$('dl').download=lastFile.name;
+    $('savePhotoBtn').hidden=true;
+    $('shareBtn').hidden=!(navigator.canShare&&navigator.canShare({files:[lastFile]}));
+  }
+  $('preview').src=lastUrl;
   $('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 $('recBtn').addEventListener('click',function(){
   if(S.count>0)return;
   if(rec&&rec.state==='recording')stopRecording();else startRecording();
 });
+$('savePhotoBtn').addEventListener('click',async function(){
+  if(!lastNativeFileUri)return;
+  $('savePhotoBtn').disabled=true;
+  try{await Media.saveVideo({path:lastNativeFileUri});setStatus('Saved to Photos.')}
+  catch(error){setStatus('Could not save to Photos: '+error.message)}
+  finally{$('savePhotoBtn').disabled=false}
+});
 $('shareBtn').addEventListener('click',function(){
-  if(lastFile)navigator.share({files:[lastFile],title:'Afterframe'}).catch(function(){});
+  if(lastNativeFileUri)Share.share({files:[lastNativeFileUri],title:'Afterframe'}).catch(function(error){setStatus('Could not share the recording: '+error.message)});
+  else if(lastFile&&navigator.share)navigator.share({files:[lastFile],title:'Afterframe'}).catch(function(){});
 });
 
 /* ---------- boot ---------- */
