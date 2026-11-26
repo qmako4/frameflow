@@ -1,0 +1,15 @@
+{
+  "name": "afterframe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite src",
+    "build": "vite build src",
+    "preview": "vite preview src",
+    "lint": "node --check src/js/app.js && node --check src/js/prototype.js"
+  },
+  "devDependencies": {
+    "vite": "^6.4.1"
+  }
+}
