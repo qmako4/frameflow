@@ -105,7 +105,7 @@ function stopCam(){
   $('camBtn').textContent='Start camera';$('flipBtn').disabled=true;
 }
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-var SEG_BASE='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/';
+var SEG_BASE=new URL('mediapipe/',window.location.href).href;
 async function ensureSeg(){
   if(seg)return true;
   setStatus('Loading AI cutout…');
@@ -125,7 +125,7 @@ async function ensureSeg(){
     setStatus('AI cutout ready.');return true;
   }catch(e){
     seg=null;S.key='chroma';syncUI();
-    setStatus('AI cutout could not load (needs internet). Switched to green screen mode.');return false;
+    setStatus('AI cutout assets could not load. Switched to green screen mode.');return false;
   }
 }
 async function segTick(){

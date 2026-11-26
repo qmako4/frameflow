@@ -7,9 +7,13 @@
     "dev": "vite src",
     "build": "vite build src",
     "preview": "vite preview src",
-    "lint": "node --check src/js/app.js && node --check src/js/prototype.js"
+    "lint": "node --check src/js/app.js && node --check src/js/prototype.js",
+    "postinstall": "node scripts/copy-mediapipe-assets.mjs"
   },
   "devDependencies": {
     "vite": "^6.4.1"
+  },
+  "dependencies": {
+    "@mediapipe/selfie_segmentation": "0.1.1675465747"
   }
 }
