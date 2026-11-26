@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Afterframe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+<header>
+  <h1>After<span>frame</span></h1>
+  <small>Prototype · template + face-cam in one take</small>
+</header>
+
+<main class="app">
+  <section class="stagewrap">
+    <canvas id="stage" width="720" height="1280" aria-label="Video canvas"></canvas>
+    <div class="recbar">
+      <button id="recBtn" class="primary rec"><span class="dot"></span><span id="recLabel">Record</span></button>
+      <span class="timer" id="timer">0:00</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="camera">Camera</button>
+      <button role="tab" aria-selected="false" data-tab="template">Template</button>
+      <button role="tab" aria-selected="false" data-tab="items">Items</button>
+    </div>
+
+    <div class="pane" id="pane-camera">
+      <div class="row">
+        <button id="camBtn" class="primary">Start camera</button>
+        <button id="flipBtn" disabled>Flip</button>
+        <label class="btn"><input type="checkbox" id="mirror" checked> Mirror</label>
+      </div>
+      <h2>Layout</h2>
+      <div class="seg" id="layoutSeg">
+        <button data-v="split" aria-pressed="true">Split (face on top)</button>
+        <button data-v="bubble" aria-pressed="false">Bubble</button>
+        <button data-v="cutout" aria-pressed="false">Cutout</button>
+      </div>
+      <div id="cutoutOpts" hidden>
+        <h2>Background removal</h2>
+        <div class="seg" id="keySeg">
+          <button data-v="ai" aria-pressed="true">AI (no green screen)</button>
+          <button data-v="chroma" aria-pressed="false">Green screen</button>
+        </div>
+        <label class="field" id="sensField" hidden>Green sensitivity
+          <input type="range" id="sens" min="0" max="100" value="50"></label>
+        <label class="field">Size
+          <input type="range" id="pscale" min="25" max="80" value="48"></label>
+        <label class="field">Position
+          <input type="range" id="px" min="0" max="100" value="50"></label>
+      </div>
+      <p class="status" id="camStatus">Camera is off. Start it to see yourself on the canvas.</p>
+    </div>
+
+    <div class="pane" id="pane-template" hidden>
+      <h2>Template</h2>
+      <div class="wrap" id="presets"></div>
+      <label class="field" style="margin-top:12px">Title on video
+        <input type="text" id="title" maxlength="40"></label>
+      <h2>Rows</h2>
+      <div id="tierRows"></div>
+      <button id="addTier">+ Add row</button>
+    </div>
+
+    <div class="pane" id="pane-items" hidden>
+      <h2>Add items</h2>
+      <div class="row">
+        <input type="text" id="itemText" placeholder="Words or emoji, separate with commas" maxlength="120">
+        <button id="addItem" class="primary">Add</button>
+      </div>
+      <label class="btn" style="width:100%;justify-content:center">Upload images
+        <input type="file" id="imgs" accept="image/*" multiple hidden></label>
+      <p class="note">Drag items on the canvas to rank them. Moves are captured while you record.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <h2>Your take</h2>
+      <video id="preview" controls playsinline></video>
+      <div class="wrap">
+        <a class="btn primary" id="dl" download>Download</a>
+        <button id="shareBtn" hidden>Share</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<video id="cam" playsinline muted hidden></video>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

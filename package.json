@@ -1,0 +1,14 @@
+{
+  "name": "afterframe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --root src",
+    "build": "vite build --root src",
+    "preview": "vite preview --root src"
+  },
+  "devDependencies": {
+    "vite": "^6.4.1"
+  }
+}
