@@ -1,6 +1,6 @@
 {
-  "appId": "com.qmako4.afterframe",
-  "appName": "Afterframe",
+  "appId": "com.qmako4.frameflow",
+  "appName": "Frame Flow",
   "webDir": "src/dist",
   "ios": {
     "scheme": "App"

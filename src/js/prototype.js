@@ -420,7 +420,7 @@ async function startRecording(){
   var mime=pickMime(),ext=mime&&mime.indexOf('mp4')>-1?'mp4':(nativeOutput?'mp4':'webm');
   if(lastNativeFilePath)await Filesystem.deleteFile({path:lastNativeFilePath,directory:Directory.Cache}).catch(function(){});
   lastNativeFileUri=null;
-  lastNativeFilePath=nativeOutput?'afterframe-'+Date.now()+'.'+ext:null;
+  lastNativeFilePath=nativeOutput?'frameflow-'+Date.now()+'.'+ext:null;
   appendQueue=Promise.resolve();nativeAppendError=null;
   if(nativeOutput)await Filesystem.writeFile({path:lastNativeFilePath,data:'',directory:Directory.Cache,recursive:true});
   var out=cv.captureStream(30);
@@ -458,7 +458,7 @@ async function finishRecording(){
   }else{
     var blob=new Blob(chunks,{type:type.split(';')[0]});
     lastUrl=URL.createObjectURL(blob);
-    lastFile=new File([blob],'afterframe-'+Date.now()+'.'+ext,{type:blob.type});
+    lastFile=new File([blob],'frameflow-'+Date.now()+'.'+ext,{type:blob.type});
     $('dl').hidden=false;$('dl').href=lastUrl;$('dl').download=lastFile.name;
     $('savePhotoBtn').hidden=true;
     $('shareBtn').hidden=!(navigator.canShare&&navigator.canShare({files:[lastFile]}));
@@ -478,8 +478,8 @@ $('savePhotoBtn').addEventListener('click',async function(){
   finally{$('savePhotoBtn').disabled=false}
 });
 $('shareBtn').addEventListener('click',function(){
-  if(lastNativeFileUri)Share.share({files:[lastNativeFileUri],title:'Afterframe'}).catch(function(error){setStatus('Could not share the recording: '+error.message)});
-  else if(lastFile&&navigator.share)navigator.share({files:[lastFile],title:'Afterframe'}).catch(function(){});
+  if(lastNativeFileUri)Share.share({files:[lastNativeFileUri],title:'Frame Flow'}).catch(function(error){setStatus('Could not share the recording: '+error.message)});
+  else if(lastFile&&navigator.share)navigator.share({files:[lastFile],title:'Frame Flow'}).catch(function(){});
 });
 
 /* ---------- boot ---------- */

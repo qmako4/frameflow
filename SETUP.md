@@ -1,30 +1,30 @@
-# Set up Afterframe on TestFlight
+# Set up Frame Flow on TestFlight
 
 Do these steps in order. You can do them from your iPhone in Safari. Keep the downloaded Apple key private.
 
-## 1. Create Afterframe in App Store Connect
+## 1. Create Frame Flow in App Store Connect
 
 1. Open [App Store Connect](https://appstoreconnect.apple.com/) and sign in.
 2. Open **Apps**, tap **+**, then **New App**.
 3. Choose **iOS** and enter:
-   - **Name:** Afterframe
-   - **Bundle ID:** `com.qmako4.afterframe`
-   - **SKU:** `afterframe-ios-001`
+   - **Name:** Frame Flow
+   - **Bundle ID:** `com.qmako4.frameflow`
+   - **SKU:** `frameflow-ios-001`
    - **Primary language:** English (UK)
 4. Tap **Create**.
 
-If the bundle ID is not in the list, first register it at [Apple Developer](https://developer.apple.com/account/) under **Certificates, Identifiers & Profiles → Identifiers → +**. Use the explicit App ID `com.qmako4.afterframe`, then return to App Store Connect. If Apple says the name is already in use, let me know and we can choose another.
+If the bundle ID is not in the list, first register it at [Apple Developer](https://developer.apple.com/account/) under **Certificates, Identifiers & Profiles → Identifiers → +**. Use the explicit App ID `com.qmako4.frameflow`, then return to App Store Connect. If Apple says the name is already in use, let me know and we can choose another.
 
 ## 2. Make an App Store Connect API key
 
 1. In App Store Connect, open **Users and Access → Integrations → App Store Connect API → Team Keys**.
-2. Tap **+ / Generate API Key**. Name it `Afterframe GitHub Actions`.
+2. Tap **+ / Generate API Key**. Name it `Frame Flow GitHub Actions`.
 3. Choose the **Admin** role so Xcode can create signing profiles and Fastlane can upload builds. Team keys apply across your App Store Connect apps.
 4. Generate the key. Save the **Key ID** and **Issuer ID**, then download the `.p8` key. Apple only lets you download it once.
 
 ## 3. Add four GitHub secrets
 
-1. Open [Afterframe GitHub Actions secrets](https://github.com/qmako4/afterframe-2/settings/secrets/actions).
+1. Open [Frame Flow GitHub Actions secrets](https://github.com/qmako4/frameflow/settings/secrets/actions).
 2. Tap **New repository secret** and add each item below. The names must match exactly.
 
 | Secret name | Value |
@@ -43,7 +43,7 @@ After the app changes are merged to `main`, GitHub will build the iPhone app. If
 ## 5. Install the iPhone preview
 
 1. Install **TestFlight** from the App Store on your iPhone.
-2. In App Store Connect, open Afterframe → **TestFlight → Internal Testing**. Create a group if needed and add your Apple Account as a tester. If you do not appear in the tester list, add your account under **Users and Access** first.
+2. In App Store Connect, open Frame Flow → **TestFlight → Internal Testing**. Create a group if needed and add your Apple Account as a tester. If you do not appear in the tester list, add your account under **Users and Access** first.
 3. Wait for Apple to finish processing the uploaded build. Open the TestFlight invitation on your iPhone and tap **Install**.
 
 After install, try a template, turn on the camera, record a short clip, save it to Photos, and check the live FPS readout in AI cutout mode. Send me the render and cutout FPS numbers you see; the 24 fps target needs a real iPhone measurement.

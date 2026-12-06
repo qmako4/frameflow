@@ -52,7 +52,7 @@ jobs:
 
       - name: Build iOS Simulator app
         if: github.event_name == 'pull_request' || steps.signing.outputs.configured != 'true'
-        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath "$RUNNER_TEMP/AfterframeDerived" CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath "$RUNNER_TEMP/FrameFlowDerived" CODE_SIGNING_ALLOWED=NO build
 
       - name: Prepare signing key and export settings
         if: github.event_name != 'pull_request' && steps.signing.outputs.configured == 'true'
@@ -92,7 +92,7 @@ jobs:
             -scheme App \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Afterframe.xcarchive" \
+            -archivePath "$RUNNER_TEMP/FrameFlow.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$APP_STORE_CONNECT_API_KEY_PATH" \
             -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
@@ -110,14 +110,14 @@ jobs:
         run: |
           xcodebuild \
             -exportArchive \
-            -archivePath "$RUNNER_TEMP/Afterframe.xcarchive" \
-            -exportPath "$RUNNER_TEMP/AfterframeExport" \
+            -archivePath "$RUNNER_TEMP/FrameFlow.xcarchive" \
+            -exportPath "$RUNNER_TEMP/FrameFlowExport" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$APP_STORE_CONNECT_API_KEY_PATH" \
             -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
-          IPA_PATH="$(find "$RUNNER_TEMP/AfterframeExport" -name '*.ipa' -print -quit)"
+          IPA_PATH="$(find "$RUNNER_TEMP/FrameFlowExport" -name '*.ipa' -print -quit)"
           test -n "$IPA_PATH"
           echo "IPA_PATH=$IPA_PATH" >> "$GITHUB_ENV"
 
