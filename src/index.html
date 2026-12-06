@@ -62,9 +62,22 @@
       <div class="wrap" id="presets"></div>
       <label class="field" style="margin-top:12px">Title on video
         <input type="text" id="title" maxlength="40"></label>
-      <h2>Rows</h2>
-      <div id="tierRows"></div>
-      <button id="addTier">+ Add row</button>
+      <div id="tierSection">
+        <h2>Rows</h2>
+        <div id="tierRows"></div>
+        <button id="addTier">+ Add row</button>
+      </div>
+      <div id="slotSection" hidden>
+        <label class="field">How many ranks (3 to 10)
+          <input type="number" id="slotCount" min="3" max="10" step="1" value="5"></label>
+        <h2>Ranks</h2>
+        <div id="slotRows"></div>
+        <p class="note">Tap the video, or press Reveal next, to count down from the last rank to #1. Recording starts the countdown from the top. Clips play muted in the video.</p>
+        <div class="wrap" style="margin-top:8px">
+          <button id="revealBtn" class="primary">Reveal next</button>
+          <button id="resetRevealBtn">Reset countdown</button>
+        </div>
+      </div>
     </div>
 
     <div class="pane" id="pane-items" hidden>

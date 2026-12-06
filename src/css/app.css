@@ -52,3 +52,7 @@ h2{font:600 12px var(--body);text-transform:uppercase;letter-spacing:.08em;color
 h2:first-child{margin-top:0}
 .result{display:grid;gap:8px;margin-top:12px}
 .result video{width:100%;max-height:50vh;border-radius:10px;background:#000}
+.slot .rank{font:800 16px var(--display);color:var(--accent);min-width:34px;text-align:center}
+.slot .btn{white-space:nowrap;padding:5px 8px;font-size:12px}
+.slot .thumb{width:34px;height:26px;object-fit:cover;border-radius:4px;display:block}
+input[type=number]{font:500 14px var(--body);color:var(--text);background:#101218;border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
