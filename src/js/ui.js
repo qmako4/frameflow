@@ -294,6 +294,29 @@ function mountEditor(){
   window.addEventListener('resize', function(){ if (ed.dur) { layoutTimeline(); drawRuler(); } });
 }
 
+/* ---------- full-screen record mode ----------
+   Tapping Record zooms the canvas to fill the screen (camera + template),
+   turns the camera on if it is off, and drops back when the take stops. */
+function mountRecordMode(){
+  var btn = $('recBtn'), wasLive = false, guard = null;
+  var exit = function(){ document.body.classList.remove('recmode'); clearTimeout(guard); };
+  btn.addEventListener('click', function(){
+    if (btn.classList.contains('live') || document.body.classList.contains('recmode')) return;
+    document.body.classList.add('recmode');
+    window.scrollTo(0, 0);
+    if ($('camBtn').textContent.indexOf('Start') === 0) $('camBtn').click();
+    /* recording never started (no MediaRecorder): don't strand the user */
+    clearTimeout(guard);
+    guard = setTimeout(function(){ if (!btn.classList.contains('live')) exit(); }, 6000);
+  }, true);
+  new MutationObserver(function(){
+    var live = btn.classList.contains('live');
+    if (live) clearTimeout(guard);
+    if (wasLive && !live) exit();
+    wasLive = live;
+  }).observe(btn, { attributes: true, attributeFilter: ['class'] });
+}
+
 /* ---------- boot ---------- */
 export function mountUI(){
   renderTiles(); renderCards();
@@ -322,6 +345,7 @@ export function mountUI(){
     $('topCamBtn').setAttribute('aria-label', on ? 'Stop camera' : 'Start camera');
     $('topCamBtn').style.color = on ? 'var(--accent)' : '';
   }).observe($('camBtn'), { childList: true, characterData: true, subtree: true });
+  mountRecordMode();
   mountEditor();
   showScreen('templates');
 }

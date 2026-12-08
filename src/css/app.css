@@ -89,6 +89,22 @@ input[type=checkbox]{accent-color:var(--ink)}
 .chip button{padding:2px 7px;border:0;background:none;color:var(--muted)}
 h2{font:700 13px var(--body);color:var(--muted);margin:20px 0 10px}
 
+/* full-screen record mode: the take fills the phone */
+body.recmode{overflow:hidden}
+body.recmode .tabbar,body.recmode #screen-record>.top,body.recmode .panel{display:none}
+body.recmode .stagewrap{position:fixed;inset:0;z-index:40;background:#000;justify-content:center;gap:18px;padding:env(safe-area-inset-top) 0 calc(18px + env(safe-area-inset-bottom));animation:recIn .28s ease-out}
+body.recmode canvas#stage{height:calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:100vw;border-radius:14px;box-shadow:none}
+body.recmode .recbar{display:flex;flex-direction:column;gap:10px;width:auto}
+body.recmode .timer{color:#fff;font-size:16px;order:-1}
+body.recmode .timer-pad{display:none}
+body.recmode button.rec{min-width:0;width:74px;height:74px;padding:0;border-radius:50%;background:transparent;border:5px solid #fff}
+body.recmode .rec #recLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body.recmode .rec .dot{width:54px;height:54px;background:#ff3b30}
+body.recmode button.rec.live{background:transparent}
+body.recmode .rec.live .dot{width:30px;height:30px;border-radius:7px;background:#ff3b30}
+@keyframes recIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){body.recmode .stagewrap{animation:none}}
+
 /* ---------- floating tab bar ---------- */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 40px),520px);height:var(--tabbar-h);background:#fff;border-radius:999px;box-shadow:0 10px 34px rgba(15,18,25,.13),0 0 0 1px rgba(15,18,25,.05);display:flex;justify-content:space-around;align-items:center;padding:0 10px;z-index:20}
 .tabbar::before{content:"";position:fixed;left:-50vw;right:-50vw;bottom:-40px;height:150px;background:linear-gradient(rgba(255,255,255,0),#fff 62%);z-index:-1;pointer-events:none}
